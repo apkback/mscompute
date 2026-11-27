@@ -64,6 +64,10 @@ or **`MS_GIT_TOKEN`**, and clones/pushes
 > **Never commit `~/.modelscope`, `.env`, `studios.json`, or tokens.**
 > `.gitignore` already excludes `.env`, `studios.json`, `*.key/pem`; keep it.
 
+## Container visibility (PRIVATE by default)
+
+`ms create --visibility {public,private,internal}`. `create_studio.py` defaults **`--visibility private`**. Existing studio: `ms studio settings <owner>/<name> --private`. Private = ModelScope visibility; app still needs `WEB_PASSWORD`+`AUTH_SECRET`. **Unverified for `mshell`:** if a private studio's gateway also requires a ModelScope session, `mshell` must present it; test. 
+
 ## What `create_studio.py` uses
 
 - `ms create <owner>/<name> --repo-type studio --sdk-type gradio …`

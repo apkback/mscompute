@@ -4,7 +4,7 @@ Turn ModelScope Studio containers (**Gradio SDK; no Docker binding / no real-nam
 verification**) into scriptable shells and a **compute-offloading pool** to
 reduce local throttling.
 
-**Properly structured repo. Nothing pushed. No secrets committed.**
+**Properly structured repo. Nothing pushed. No secrets committed.** Containers are **private**; see [`docs/NEXT-STEPS.md`](docs/NEXT-STEPS.md) + [`docs/MS-CLI.md`](docs/MS-CLI.md).
 
 ## Three steps
 

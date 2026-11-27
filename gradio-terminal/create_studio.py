@@ -242,6 +242,7 @@ def provision(
     no_wait: bool,
     no_push: bool = False,
     no_deploy: bool = False,
+    visibility: str = "private",
 ) -> dict:
     password = make_password()
     auth_secret = secrets.token_hex(32)
@@ -256,6 +257,7 @@ def provision(
         "--base-image", BASE_IMAGE,
         "--hardware", HARDWARE,
         "--exist-ok",
+        "--visibility", visibility,
         "--description", f"Web terminal node {name} (provisioned by create_studio.py)",
     )
 
@@ -360,6 +362,8 @@ def main() -> int:
     parser.add_argument("--wait", type=float, default=900.0,
                         help="seconds to wait for each node to answer (default 900)")
     parser.add_argument("--no-wait", action="store_true", help="do not poll readiness")
+    parser.add_argument("--visibility", default="private", choices=["public", "private", "internal"],
+                        help="studio visibility (default private; `ms create --visibility`). 'protected' only via `ms studio settings`.")
     parser.add_argument("--no-push", action="store_true", help="do NOT `git push` to the studio repo; commit locally only. You push yourself. (implies not deploying / not waiting)")
     parser.add_argument("--no-deploy", action="store_true", help="do NOT run `ms deploy`; push + deploy yourself")
     parser.add_argument("--tailscale", action="store_true", help="after deploy, install + start tailscaled inside the container and authenticate headlessly. Reads TS_AUTHKEY / TS_API_ACCESS_TOKEN / TN_DNS_NAME / PLAN from --ts-env (and env). Requires NOT --no-push and NOT --no-deploy.")
@@ -393,6 +397,7 @@ def main() -> int:
                     no_wait=args.no_wait,
                     no_push=args.no_push,
                     no_deploy=args.no_deploy,
+                    visibility=args.visibility,
                 )
             )
         except Exception as exc:  # keep going; report at the end
