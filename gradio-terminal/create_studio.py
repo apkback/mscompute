@@ -263,6 +263,8 @@ def provision(
     set_secret(repo_id, "WEB_PASSWORD", password)
     set_secret(repo_id, "AUTH_SECRET", auth_secret)
     set_secret(repo_id, "TERMINAL_USER", "ms-terminal")  # non-root shell (follow-up 1)
+    set_secret(repo_id, "LANG", "C.UTF-8")               # English, not zh_*
+    set_secret(repo_id, "LC_ALL", "C.UTF-8")
 
     work = Path(tempfile.mkdtemp(prefix=f"studio-{name}-"))
     clone_url = f"https://oauth2:{token}@www.modelscope.ai/studios/{repo_id}.git"

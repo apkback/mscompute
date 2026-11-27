@@ -70,6 +70,8 @@ def run_on(name: str, command: str, timeout: float = 120.0) -> tuple[int, str]:
     studio = make_studio(name)
     try:
         return studio.run(command, timeout=timeout)
+    except mshell.StudioError as exc:
+        return -1, f"[{name}] error: {exc}"
     finally:
         studio.close()
 

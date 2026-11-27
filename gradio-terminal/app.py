@@ -51,7 +51,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 APP_PORT = int(os.environ.get("PORT", "7860"))
 TERMINAL_PREFIX = "/terminal"
 AUTH_COOKIE = "ms_terminal_auth"
-SHELL_CMD = os.environ.get("SHELL_CMD", "/bin/bash -l")
+SHELL_CMD = os.environ.get("SHELL_CMD", "/bin/bash --noprofile --norc")
 ASSET_DIR = Path(os.environ.get("XTERM_ASSET_DIR", "/tmp/xterm-assets"))
 OUTPUT_KEEP_CHARS = 256 * 1024
 
@@ -223,10 +223,17 @@ def _spawn_shell() -> tuple[subprocess.Popen[bytes], int]:
     master, slave = pty.openpty()
     env = _strip_sensitive_env(os.environ)
     env["TERM"] = "xterm-256color"
-    env.setdefault("LANG", "C.UTF-8")
-    env.setdefault("LC_ALL", "C.UTF-8")
+
     env["COLUMNS"] = "120"
     env["LINES"] = "32"
+    # Force English (C.UTF-8), overriding a zh_* container locale. `setdefault`
+    # is NOT enough, and `bash -l`/profile may re-set these; use a clean shell.
+    env["LANG"] = "C.UTF-8"
+    env["LC_ALL"] = "C.UTF-8"
+    env["LC_CTYPE"] = "C.UTF-8"
+    env["LC_MESSAGES"] = "C"
+    env["LANGUAGE"] = "en_US:en"
+    env.pop("LANGUAGE_ZH_CN", None)
     cwd = "/mnt/workspace" if os.path.isdir("/mnt/workspace") else os.path.expanduser("~")
     terminal_user = os.environ.get("TERMINAL_USER", "").strip()
     if terminal_user:

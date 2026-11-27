@@ -105,3 +105,9 @@ See above. `auth.RateLimiter`.
 - `X-Forwarded-For` trusted for rate-limit IP.
 - **Hardened `app.py` + `auth.py` must be pushed + `ms deploy`** to take effect;
   not pushed here. **Not live-tested** (not pushing).
+
+## Language = English (not zh_*)
+- app `_spawn_shell` forces `LANG=C.UTF-8 LC_ALL=C.UTF-8 LC_CTYPE=C.UTF-8 LC_MESSAGES=C LANGUAGE=en_US:en` (overriding container `zh_CN.UTF-8`); **`setdefault` is not enough**; shell is `SHELL_CMD=/bin/bash --noprofile --norc` (not `-l`, skip `/etc/profile` re-setting zh). `C.UTF-8` needs no locale package. `mshell.open()` also sends `export LC_ALL=C.UTF-8 LANG=C.UTF-8 … LANGUAGE=en_US:en`. `create_studio` sets `LANG`/`LC_ALL=C.UTF-8`. Works live for `mshell`.
+
+## Error handling
+- `mshell._request` catches **`HTTPError`, `URLError`, raw `TimeoutError`, `ConnectionError`, `http.client.HTTPException`, `OSError`, non-JSON** -> **`StudioError`, no raw traceback**; unwraps `URLError.reason`. Read timeout -> `…read timed out or socket error…`. `mshell` `main` -> `mshell error: …` (exit 2); `KeyboardInterrupt` 130; `compute.run_on` -> `(-1, msg)`. `app.py` ...

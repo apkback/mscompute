@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import json
 import os
 import random
@@ -96,6 +97,7 @@ class Studio:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 body = response.read()
         except urllib.error.HTTPError as exc:
+            # HTTPError is a URLError subclass; handle status first.
             detail = exc.read()[:200].decode("utf-8", "replace")
             if exc.code == 401:
                 raise StudioError(f"{self.name}: unauthorized (wrong password?)") from None
@@ -103,10 +105,18 @@ class Studio:
                 raise StudioError(f"{self.name}: session gone") from None
             raise StudioError(f"{self.name}: HTTP {exc.code} for {path}: {detail}") from None
         except urllib.error.URLError as exc:
-            raise StudioError(f"{self.name}: cannot reach {self.base_url}: {exc.reason}") from None
+            reason = exc.reason
+            # urllib wraps socket timeouts in URLError; unwrap for clarity.
+            if isinstance(reason, (TimeoutError, ConnectionError, http.client.HTTPException, OSError)):
+                raise StudioError(f"{self.name}: read/connect timed out or socket error for {path}: {reason}") from None
+            raise StudioError(f"{self.name}: cannot reach {self.base_url}: {reason}") from None
+        except (TimeoutError, ConnectionError, http.client.HTTPException, OSError) as exc:
+            # The read timeout you hit: raw TimeoutError from http.client/ssl/socket,
+            # not always wrapped in URLError. No traceback; a clean StudioError.
+            raise StudioError(f"{self.name}: read timed out or socket error for {path}: {exc}") from None
         try:
             return json.loads(body)
-        except ValueError:
+        except (ValueError, TypeError) as exc:
             raise StudioError(f"{self.name}: non-JSON reply from {path}: {body[:200]!r}") from None
 
     def _post(self, path: str, payload: dict) -> dict:
@@ -133,6 +143,9 @@ class Studio:
         self.sid = data.get("sid", "")
         if not self.sid:
             raise StudioError(f"{self.name}: no session id returned")
+        # Force English + UTF-8 inside the PTY (container may default to zh_*).
+        # The studio app also sets these before exec; belt and braces.
+        self.send("export LC_ALL=C.UTF-8 LANG=C.UTF-8 LC_CTYPE=C.UTF-8 LC_MESSAGES=C LANGUAGE=en_US:en\n")
         return self.sid
 
     def send(self, data: str) -> None:
@@ -365,4 +378,14 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except StudioError as exc:
+        # No raw traceback; read/connect timeouts + HTTP + session errors -> clean message.
+        print(f"mshell error: {exc}", file=sys.stderr)
+        sys.exit(2)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except Exception as exc:  # noqa: BLE001 - last resort, still no scary traceback
+        print(f"mshell unexpected error: {exc}", file=sys.stderr)
+        sys.exit(1)
