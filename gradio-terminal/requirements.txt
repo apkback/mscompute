@@ -1,0 +1,6 @@
+# gradio is provided by the ModelScope base image; pin not required.
+# The terminal itself uses only the Python standard library (pty + WebSocket),
+# so no extra runtime dependencies are needed here.
+
+# gradio is provided by the base image; auth.py is stdlib-only.
+# optional for distributed rate limiting (REDIS_URL): redis>=5

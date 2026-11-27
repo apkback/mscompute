@@ -1,0 +1,14 @@
+{
+  "studios": [
+    {
+      "name": "primary",
+      "base_url": "https://meowghost-web-terminal.ms.fun",
+      "password": "REPLACE_WITH_STUDIO_PASSWORD"
+    },
+    {
+      "name": "secondary",
+      "base_url": "https://meowghost-web-terminal-2.ms.fun",
+      "password": "REPLACE_WITH_STUDIO_PASSWORD"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node (not used here, kept for safety)
+node_modules/
+
+# Secrets / credentials — never commit
+.env
+.env.*
+!.env.example
+!.env.sample
+gradio-terminal/.env
+gradio-terminal/studios.json
+*.key
+*.pem
+*.secret
+credentials
+credentials.json
+studios.json
+!studios.example.json
+!studios.json.sample
+
+# generated studio clones
+/tmp/
+**/tmp-clones/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
