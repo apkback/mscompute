@@ -501,8 +501,9 @@ async def _rate_limited(bucket: str, key: str, limit: int, window_seconds: float
 
 @app.post(f"{TERMINAL_PREFIX}/api/login")
 async def api_login(request: Request):
-    if not await _rate_limited("login", _client_ip(request), limit=5, window_seconds=60):
-        return JSONResponse({"error": "too many attempts"}, status_code=429, headers={"Retry-After": "60"})
+    # NOT rate-limited: previously this consumed the login limiter *before*
+    # checking the password, so a transient 503 + retries would 429 real logins.
+    # Auth is WEB_PASSWORD (hmac) + AUTH_SECRET + ModelScope m_session_id.
     payload = await _json_body(request)
     password = str(payload.get("password", ""))
     if not hmac.compare_digest(password, _TERMINAL_PASSWORD):
@@ -513,8 +514,8 @@ async def api_login(request: Request):
 
 @app.post(f"{TERMINAL_PREFIX}/api/session")
 async def api_session(request: Request):
-    if not await _rate_limited("session", _client_ip(request), limit=20, window_seconds=60):
-        return JSONResponse({"error": "too many sessions"}, status_code=429, headers={"Retry-After": "60"})
+    # NOT rate-limited. (In-memory limiter + X-Forwarded-For keying produced
+    # spurious 429s against mshell; sessions are cleaned up on close.)
     payload = await _json_body(request)
     if not _authed(payload, request):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
@@ -835,8 +836,7 @@ def _safe_next(next: str) -> str:
 
 @app.post(f"{TERMINAL_PREFIX}/login")
 async def terminal_login_post(request: Request, next: str = f"{TERMINAL_PREFIX}/"):
-    if not await _rate_limited("login", _client_ip(request), limit=5, window_seconds=60):
-        return HTMLResponse(login_page(next, "Too many attempts. Try again in a minute."), status_code=429)
+    # NOT rate-limited (see api_login note).
     form = await request.form()
     password = str(form.get("password", ""))
     if not hmac.compare_digest(password, _TERMINAL_PASSWORD):

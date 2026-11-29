@@ -38,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import mshell  # noqa: E402
 
-TS_DIR = "/tmp/tailscale"
+TS_DIR = os.environ.get("TS_DIR", "/mnt/workspace/.tailscale")
 TS = f"{TS_DIR}/tailscale"
 TS_SOCK = f"{TS_DIR}/tailscaled.sock"
 TS_CTL = f"{TS} --socket={TS_SOCK}"

@@ -1,0 +1,17 @@
+# Optional strict-cadence alternative to keepalive.service: a timer that runs
+# keepalive.sh --once every 2 minutes (service does the sleeping otherwise).
+# Enable either the Service (loop inside) OR the Timer+Service(ExecStart --once).
+#
+#   systemctl --user enable --now keepalive.timer
+
+[Unit]
+Description=Every-2-min external keep-alive for ModelScope studios
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+OnCalendar=*-*-* *:0/2:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

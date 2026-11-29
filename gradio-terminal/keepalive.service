@@ -1,0 +1,28 @@
+# systemd service: ModelScope terminal external keep-alive (pure bash).
+# Run-once-per-loop scheduler: hits every studio every KEEPALIVE_INTERVAL.
+#
+# Install (run as the repo user; adjust paths):
+#   mkdir -p ~/.config/systemd/user
+#   cp gradio-terminal/keepalive.service gradio-terminal/keepalive.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now keepalive.timer      # or: keepalive.service
+#
+# NOTE: if the environment has no user systemd, fall back to:
+#   nohup bash keepalive.sh >> keepalive.log 2>&1 &
+
+[Unit]
+Description=ModelScope studio keep-alive (external echo per machine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/devspace/Projects/modelscope/gradio-terminal
+Environment=KEEPALIVE_DIR=%h/devspace/Projects/modelscope/gradio-terminal
+Environment=KEEPALIVE_INTERVAL=120
+Environment=KEEPALIVE_CMD=echo keepalive
+Environment=KEEPALIVE_MODE=mshell
+ExecStart=/bin/bash %h/devspace/Projects/modelscope/gradio-terminal/keepalive.sh
+Restart=always
+RestartSec=45
+# RuntimeLogsKeep=... (not universal); we append to keepalive.log ourselves.

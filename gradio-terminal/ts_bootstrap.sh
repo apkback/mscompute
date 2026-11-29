@@ -11,7 +11,7 @@ set -eu
 
 TS_VERSION="${TS_VERSION:-1.104.7}"
 TS_ARCH="${TS_ARCH:-amd64}"
-TS_DIR="${TS_DIR:-/tmp/tailscale}"
+TS_DIR="${TS_DIR:-/mnt/workspace/.tailscale}"
 TS_SOCK="$TS_DIR/tailscaled.sock"
 TS_STATE="$TS_DIR/tailscaled.state"
 TS_LOG="$TS_DIR/tailscaled.log"

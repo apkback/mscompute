@@ -61,6 +61,50 @@ class StudioError(RuntimeError):
     pass
 
 
+def modelscope_m_session_id() -> str:
+    """Extract ModelScope web `m_session_id` for PRIVATE-studio gateway auth.
+
+    Private ModelScope studios require a ModelScope session at the *.ms.fun
+    gateway. `ms login` persists a pickled `requests` cookiejar; we pull
+    `m_session_id` out with stdlib only. Override with MS_M_SESSION_ID.
+    """
+    env = os.environ.get("MS_M_SESSION_ID", "").strip()
+    if env:
+        return env
+    candidates = [
+        os.environ.get("MODELSCOPE_HOME", ""),
+        os.path.join(os.path.expanduser("~"), ".modelscope"),
+    ]
+    for home in candidates:
+        if not home:
+            continue
+        path = os.path.join(home, "credentials", "cookies")
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            continue
+        # stdlib pickle scan, no `requests` import needed
+        try:
+            import pickletools
+            names = []
+            for _op, arg, _pos in pickletools.genops(data):
+                if isinstance(arg, str):
+                    names.append(arg)
+            for i, val in enumerate(names):
+                if val == "m_session_id" and i + 1 < len(names):
+                    return names[i + 1]
+        except Exception:
+            pass
+        # fallback regex on raw bytes
+        m = re.search(rb"m_session_id.{1,8}?(ms-[A-Za-z0-9-]+|[A-Za-z0-9_-]{16,})", data)
+        if m:
+            return m.group(1).decode("ascii", "replace")
+    return ""
+
+
+
+
 class Studio:
     def __init__(self, name: str, base_url: str, password: str, timeout: float = 30.0) -> None:
         self.name = name
@@ -87,6 +131,13 @@ class Studio:
             "Accept": "application/json, text/plain, */*",
             "Accept-Language": "en-US,en;q=0.9",
         }
+        # PRIVATE studios: ModelScope gateway requires a ModelScope web session.
+        msid = modelscope_m_session_id()
+        if msid:
+            headers["Cookie"] = f"m_session_id={msid}"
+        auth = os.environ.get("MS_AUTHORIZATION", "").strip()
+        if auth:
+            headers["Authorization"] = auth
         data = None
         if payload is not None:
             data = json.dumps(payload).encode("utf-8")

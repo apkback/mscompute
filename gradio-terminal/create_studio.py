@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -173,29 +174,47 @@ def write_deploy_config(dest: Path) -> None:
     )
 
 
+def modelscope_m_session_id() -> str:
+    """Pull ModelScope `m_session_id` from `ms` pickled cookiejar (stdlib)."""
+    env = os.environ.get("MS_M_SESSION_ID", "").strip()
+    if env:
+        return env
+    path = Path.home() / ".modelscope" / "credentials" / "cookies"
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return ""
+    try:
+        import pickletools
+        names = [a for _o, a, _p in pickletools.genops(data) if isinstance(a, str)]
+        for i, val in enumerate(names):
+            if val == "m_session_id" and i + 1 < len(names):
+                return names[i + 1]
+    except Exception:
+        pass
+    m = re.search(rb"m_session_id.{1,8}?(ms-[A-Za-z0-9-]+|[A-Za-z0-9_-]{16,})", data)
+    return m.group(1).decode("ascii", "replace") if m else ""
+
+
 def wait_ready(base_url: str, password: str, timeout: float) -> bool:
-    """Poll the login API until the node accepts the password."""
+    """Poll until the node answers. Uses GET /terminal/login (no rate-limited
+    login POST, no hammering the 5/60s login limiter)."""
     deadline = time.time() + timeout
-    payload = json.dumps({"password": password}).encode()
+    interval = 10.0
+    msid = modelscope_m_session_id()
+    headers = {"User-Agent": USER_AGENT, **({"Cookie": f"m_session_id={msid}"} if msid else {})}
     while time.time() < deadline:
         try:
-            req = urllib.request.Request(
-                f"{base_url}/terminal/api/login",
-                data=payload,
-                headers={
-                    "User-Agent": USER_AGENT,
-                    "Content-Type": "application/json",
-                    "Accept": "application/json",
-                },
-                method="POST",
-            )
+            req = urllib.request.Request(f"{base_url}/terminal/login", headers=headers, method="GET")
             with urllib.request.urlopen(req, timeout=20) as resp:
-                body = json.loads(resp.read())
-                if resp.status == 200 and body.get("token"):
+                if resp.status == 200:
                     return True
-        except (urllib.error.URLError, urllib.error.HTTPError, ValueError, TimeoutError):
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429:
+                time.sleep(interval)  # back off
+        except (urllib.error.URLError, ValueError, TimeoutError):
             pass
-        time.sleep(10)
+        time.sleep(interval)
     return False
 
 
