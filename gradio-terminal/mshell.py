@@ -48,6 +48,10 @@ try:
     import tty
 except ImportError:
     tty = None
+try:                       # Windows console keyboard
+    import msvcrt
+except ImportError:
+    msvcrt = None
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -330,12 +334,19 @@ def interactive(studio: Studio, rows: int, cols: int) -> int:
             break
     try:
         while not stop["flag"]:
-            readable, _, _ = select.select([fd_in], [], [], 0.05)
-            if readable:
-                chunk = os.read(fd_in, 4096)
-                if not chunk:
-                    break
-                studio.send(chunk.decode("utf-8", "replace"))
+            if msvcrt is not None:
+                # Windows: select() only works on sockets, not console/pipe stdin.
+                if msvcrt.kbhit():
+                    ch = msvcrt.getwch()
+                    if ch:
+                        studio.send(ch)
+            else:
+                readable, _, _ = select.select([fd_in], [], [], 0.05)
+                if readable:
+                    chunk = os.read(fd_in, 4096)
+                    if not chunk:
+                        break
+                    studio.send(chunk.decode("utf-8", "replace"))
             seq, chunk, closed = studio.read(seq, timeout=0.6)
             if chunk:
                 sys.stdout.write(chunk)
