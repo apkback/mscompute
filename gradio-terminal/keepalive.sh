@@ -58,6 +58,11 @@ run_one(){ # name studio base_url
   fi
   local t0 rc
   t0=$(date +%s)
+  # (optional) ensure tailscaled is up inside the target before running CMD.
+  #   KEEPALIVE_TS_RESTART=1  -> re-run ts_bootstrap.sh-equivalent restart.
+  if [ "${KEEPALIVE_TS_RESTART:-0}" = "1" ] && [ "$MODE" = "mshell" ]; then
+    MS_M_SESSION_ID="$sid" python3 "$MSHELL" --config "$STUDIOS_JSON" --studio "$name"       --exec 'set +e; TS=/mnt/workspace/.tailscale; [ -x "$TS/tailscaled" ] || TS=/tmp/tailscale; S=$TS/tailscaled.sock; "$TS/tailscale" --socket="$S" status >/dev/null 2>&1 || { setsid nohup "$TS/tailscaled" --tun=userspace-networking --state="$TS/tailscaled.state" --socket="$S" >/dev/null 2>&1 </dev/null & sleep 4; }' >>"$LOG" 2>&1
+  fi
   if [ "$MODE" = "curl" ]; then
     curl -s -o /dev/null -m 20 -A 'Mozilla/5.0' \
       -H "Cookie: m_session_id=$sid" "$base/terminal/login"

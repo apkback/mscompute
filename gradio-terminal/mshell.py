@@ -38,9 +38,16 @@ import select
 import signal
 import string
 import sys
-import termios
 import time
-import tty
+
+try:                       # POSIX only; not needed for `--exec` / `--all`
+    import termios
+except ImportError:        # Windows
+    termios = None
+try:
+    import tty
+except ImportError:
+    tty = None
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -291,7 +298,7 @@ def clean_output(raw: str, command: str, marker: str) -> str:
 def interactive(studio: Studio, rows: int, cols: int) -> int:
     studio.open(rows=rows, cols=cols)
     fd_in = sys.stdin.fileno()
-    old = termios.tcgetattr(fd_in) if sys.stdin.isatty() else None
+    old = termios.tcgetattr(fd_in) if (termios is not None and sys.stdin.isatty()) else None
     stop = {"flag": False}
 
     def on_winch(_sig, _frm):
@@ -301,8 +308,9 @@ def interactive(studio: Studio, rows: int, cols: int) -> int:
         except Exception:
             pass
 
-    if old:
+    if old and tty is not None:
         tty.setraw(fd_in)
+    if old and hasattr(signal, "SIGWINCH"):
         signal.signal(signal.SIGWINCH, on_winch)
 
     seq = 0
@@ -337,7 +345,7 @@ def interactive(studio: Studio, rows: int, cols: int) -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        if old:
+        if old and termios is not None:
             termios.tcsetattr(fd_in, termios.TCSADRAIN, old)
         studio.close()
     return 0
