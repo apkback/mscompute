@@ -46,3 +46,6 @@ Thumbs.db
 # keepalive secrets
 gradio-terminal/.sessions
 gradio-terminal/keepalive.log
+
+# fleet.py deploy-rate state
+gradio-terminal/.fleet_state.json
